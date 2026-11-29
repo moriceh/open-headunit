@@ -122,6 +122,10 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("gate_on_zlinktobap_acc", false)
         set(value) { prefs.edit().putBoolean("gate_on_zlinktobap_acc", value).apply() }
 
+    var pauseWifiScanSelfAdb: Boolean
+        get() = prefs.getBoolean("pause_wifi_scan_self_adb", false)
+        set(value) { prefs.edit().putBoolean("pause_wifi_scan_self_adb", value).apply() }
+
     var disableBtDuringProjection: Boolean
         get() = prefs.getBoolean("disable_bt_during_projection", false)
         set(value) { prefs.edit().putBoolean("disable_bt_during_projection", value).apply() }

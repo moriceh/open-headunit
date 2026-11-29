@@ -189,6 +189,7 @@ class SettingsFragment : Fragment() {
     /** The ESP32 relay keeps its own store, so its master switch is held here until Save. */
     private var pendingEsp32RelayEnabled: Boolean? = null
     private var pendingGateOnZlinkBapAcc: Boolean? = null
+    private var pendingPauseWifiScanSelfAdb: Boolean? = null
     private var pendingDisableBtDuringProjection: Boolean? = null
     private var pendingEnableClusterVideo: Boolean? = null
     private var pendingClusterVideoResolution: String? = null
@@ -645,6 +646,7 @@ class SettingsFragment : Fragment() {
 
         pendingUseGps?.let { if (it != settings.useGpsForNavigation) settings.useGpsForNavigation = it }
         pendingGateOnZlinkBapAcc?.let { if (it != settings.gateOnZlinkBapAcc) settings.gateOnZlinkBapAcc = it }
+        pendingPauseWifiScanSelfAdb?.let { if (it != settings.pauseWifiScanSelfAdb) settings.pauseWifiScanSelfAdb = it }
         pendingDisableBtDuringProjection?.let { if (it != settings.disableBtDuringProjection) settings.disableBtDuringProjection = it }
         pendingEnableClusterVideo?.let { if (it != settings.enableClusterVideo) settings.enableClusterVideo = it }
         pendingClusterVideoResolution?.let { if (it != settings.clusterVideoResolution) settings.clusterVideoResolution = it }
@@ -860,6 +862,7 @@ class SettingsFragment : Fragment() {
 
     private fun customPendingChanges(): Boolean =
         (pendingGateOnZlinkBapAcc != null && pendingGateOnZlinkBapAcc != settings.gateOnZlinkBapAcc) ||
+        (pendingPauseWifiScanSelfAdb != null && pendingPauseWifiScanSelfAdb != settings.pauseWifiScanSelfAdb) ||
         (pendingDisableBtDuringProjection != null && pendingDisableBtDuringProjection != settings.disableBtDuringProjection) ||
         (pendingEnableClusterVideo != null && pendingEnableClusterVideo != settings.enableClusterVideo) ||
         (pendingClusterVideoResolution != null && pendingClusterVideoResolution != settings.clusterVideoResolution) ||
@@ -1589,6 +1592,19 @@ class SettingsFragment : Fragment() {
                 }
             ))
         }
+
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "pauseWifiScanSelfAdb",
+            nameResId = R.string.pause_wifi_scan_self_adb_title,
+            descriptionResId = R.string.pause_wifi_scan_self_adb_desc,
+            isChecked = pendingPauseWifiScanSelfAdb ?: settings.pauseWifiScanSelfAdb,
+            searchKeywords = "wifi scan pause self adb micro stutter",
+            onCheckedChanged = { isChecked ->
+                pendingPauseWifiScanSelfAdb = isChecked
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
 
         // Last in the section, so the sub-header's group runs to the section's end.
         if (pendingWifiConnectionMode == WifiLauncherMode.NATIVE) {

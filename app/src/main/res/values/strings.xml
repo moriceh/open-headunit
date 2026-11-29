@@ -2042,4 +2042,6 @@
     <string name="openhu_service_mode_active" translatable="false">Enabled (Active on boot via Notification Listener)</string>
     <string name="openhu_service_mode_inactive" translatable="false">Not enabled — Tap to open system settings</string>
     <string name="openhu_service_mode_toast" translatable="false">Please enable Open Headunit in Notification Access.</string>
+    <string name="pause_wifi_scan_self_adb_title" translatable="false">Pause Wi-Fi scans via Self-ADB</string>
+    <string name="pause_wifi_scan_self_adb_desc" translatable="false">Disable background Wi-Fi scanning during wireless sessions using Self-ADB</string>
 </resources>

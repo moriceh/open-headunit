@@ -1260,6 +1260,9 @@ class CommManager(
             if (settings.disableBtDuringProjection) {
                 BluetoothHelper.setBluetoothEnabled(context, false)
             }
+            if (settings.pauseWifiScanSelfAdb && transport.isWireless) {
+                pauseWifiScanViaSelfAdb(true)
+            }
         } catch (e: Exception) {
             withLiveTransport(transport, ConnectionState.HandshakeComplete) {
                 _connectionState.value = ConnectionState.Error("Start reading failed: ${e.message}")
@@ -1707,6 +1710,41 @@ class CommManager(
     // Disconnect
     // -----------------------------------------------------------------------------------------
 
+    @Volatile
+    private var wifiScanPausedBySelfAdb = false
+
+    private fun pauseWifiScanViaSelfAdb(pause: Boolean) {
+        _scope.launch(Dispatchers.IO) {
+            try {
+                if (pause) {
+                    val cmd = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        "cmd wifi set-scan-always-available disabled"
+                    } else {
+                        "settings put global wifi_scan_always_enabled 0"
+                    }
+                    val (code, out) = com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, cmd)
+                    if (code == 0) {
+                        wifiScanPausedBySelfAdb = true
+                        AppLog.i("CommManager: Wi-Fi scanning paused via Self-ADB ($cmd)")
+                    } else {
+                        AppLog.w("CommManager: Self-ADB Wi-Fi scan pause failed ($out)")
+                    }
+                } else {
+                    wifiScanPausedBySelfAdb = false
+                    val cmd = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        "cmd wifi set-scan-always-available enabled"
+                    } else {
+                        "settings put global wifi_scan_always_enabled 1"
+                    }
+                    com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, cmd)
+                    AppLog.i("CommManager: Wi-Fi scanning restored via Self-ADB ($cmd)")
+                }
+            } catch (e: Exception) {
+                AppLog.w("CommManager: Self-ADB Wi-Fi scan control failed: ${e.message}")
+            }
+        }
+    }
+
     private suspend fun requestClusterKeyframe() {
         val transport = _transport ?: return
         if (_connectionState.value !is ConnectionState.TransportStarted) return
@@ -1876,8 +1914,13 @@ class CommManager(
                 connection?.disconnect()
                 com.andrerinas.openheadunit.aap.ClusterVideoStreamer.stop()
                 com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onAndroidAutoDisconnected()
-                if (settings.disableBtDuringProjection && com.andrerinas.openheadunit.app.ZlinkBapAccPolicy.ignitionOn(context)) {
+                if (settings.disableBtDuringProjection &&
+                    com.andrerinas.openheadunit.app.ZlinkBapAccPolicy.ignitionOn(context) &&
+                    !com.andrerinas.openheadunit.app.AccPowerState.isOff) {
                     BluetoothHelper.setBluetoothEnabled(context, true)
+                }
+                if (wifiScanPausedBySelfAdb) {
+                    pauseWifiScanViaSelfAdb(false)
                 }
             },
             onError = { phase, e -> AppLog.e("CommManager: doDisconnect $phase failed: ${e.message}") }

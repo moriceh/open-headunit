@@ -1352,7 +1352,10 @@ class AapService : Service() {
 
         // Handle immediate WiFi auto-start check (e.g. if already connected on boot/wake)
         WifiAutoStartReceiver.checkAndStart(this)
-        if (settings.disableBtDuringProjection && ZlinkBapAccPolicy.ignitionOn(this)) {
+        if (settings.disableBtDuringProjection &&
+            ZlinkBapAccPolicy.ignitionOn(this) &&
+            !AccPowerState.isOff &&
+            (!ZlinkBapAccPolicy.gateActive(this) || ZlinkBapAccPolicy.stateKnown)) {
             BluetoothHelper.setBluetoothEnabled(this, true, serviceScope)
         }
 
