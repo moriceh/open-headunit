@@ -1358,6 +1358,7 @@ class AapService : Service() {
             (!ZlinkBapAccPolicy.gateActive(this) || ZlinkBapAccPolicy.stateKnown)) {
             BluetoothHelper.setBluetoothEnabled(this, true, serviceScope)
         }
+        launchStartupAppInBackground()
 
         // Create the session early so it exists for the keymap and for early button presses.
         // From API 26 the platform sends media keys to the app that played last, so an early
@@ -4640,10 +4641,50 @@ class AapService : Service() {
     // Companion
     // -------------------------------------------------------------------------
 
+    private fun launchStartupAppInBackground() {
+        val raw = settings.startupLaunchApp
+        if (raw.isEmpty() || startupAppLaunched) return
+        if (!ZlinkBapAccPolicy.ignitionOn(this) || AccPowerState.isOff) return
+        val target = com.andrerinas.openheadunit.main.FavoriteAppsPolicy.decode(raw).firstOrNull()
+            ?.takeIf { it != com.andrerinas.openheadunit.main.FavoriteTarget.Empty } ?: return
+        startupAppLaunched = true
+        serviceScope.launch(Dispatchers.IO) {
+            delay(1500)
+            if (!ZlinkBapAccPolicy.ignitionOn(this@AapService) || AccPowerState.isOff) return@launch
+            AppLog.i("AapService: Launching startup background app ($raw)")
+            val launched = withContext(Dispatchers.Main) {
+                com.andrerinas.openheadunit.main.AppLauncher.launch(this@AapService, target)
+            }
+            if (!launched && target is com.andrerinas.openheadunit.main.FavoriteTarget.App) {
+                val intent = packageManager.getLaunchIntentForPackage(target.packageName)
+                val comp = intent?.component?.flattenToShortString()
+                if (comp != null) {
+                    com.andrerinas.openheadunit.utils.adb.AdbManager.exec(this@AapService, "am start -n $comp")
+                }
+            }
+            delay(1200)
+            // Keep Open Headunit in foreground while the launched app runs in background
+            withContext(Dispatchers.Main) {
+                val returnIntent = if (commManager.isConnected) {
+                    Intent(this@AapService, AapProjectionActivity::class.java)
+                } else {
+                    Intent(this@AapService, com.andrerinas.openheadunit.main.MainActivity::class.java)
+                }
+                returnIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                try {
+                    startActivity(returnIntent)
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
     companion object {
         @Volatile
         var instance: AapService? = null
             private set
+
+        @Volatile
+        private var startupAppLaunched = false
 
         /** Apply the wireless part of Save before its caller starts audio retirement/reconnect. */
         @androidx.annotation.MainThread

@@ -126,6 +126,10 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("pause_wifi_scan_self_adb", false)
         set(value) { prefs.edit().putBoolean("pause_wifi_scan_self_adb", value).apply() }
 
+    var startupLaunchApp: String
+        get() = prefs.getString("startup_launch_app", "") ?: ""
+        set(value) { prefs.edit().putString("startup_launch_app", value).apply() }
+
     var disableBtDuringProjection: Boolean
         get() = prefs.getBoolean("disable_bt_during_projection", false)
         set(value) { prefs.edit().putBoolean("disable_bt_during_projection", value).apply() }

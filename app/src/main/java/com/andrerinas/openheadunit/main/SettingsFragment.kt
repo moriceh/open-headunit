@@ -190,6 +190,7 @@ class SettingsFragment : Fragment() {
     private var pendingEsp32RelayEnabled: Boolean? = null
     private var pendingGateOnZlinkBapAcc: Boolean? = null
     private var pendingPauseWifiScanSelfAdb: Boolean? = null
+    private var pendingStartupLaunchApp: String? = null
     private var pendingDisableBtDuringProjection: Boolean? = null
     private var pendingEnableClusterVideo: Boolean? = null
     private var pendingClusterVideoResolution: String? = null
@@ -442,6 +443,13 @@ class SettingsFragment : Fragment() {
 
         setupHeader(view)
 
+        parentFragmentManager.setFragmentResultListener("startup_app_pick", viewLifecycleOwner) { _, result ->
+            val target = AppDrawerFragment.pickedTarget(result) ?: return@setFragmentResultListener
+            pendingStartupLaunchApp = FavoriteAppsPolicy.encode(listOf(target))
+            checkChanges()
+            updateSettingsList()
+        }
+
         updateSettingsList()
         if (Build.VERSION.SDK_INT >= 26) viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -647,6 +655,7 @@ class SettingsFragment : Fragment() {
         pendingUseGps?.let { if (it != settings.useGpsForNavigation) settings.useGpsForNavigation = it }
         pendingGateOnZlinkBapAcc?.let { if (it != settings.gateOnZlinkBapAcc) settings.gateOnZlinkBapAcc = it }
         pendingPauseWifiScanSelfAdb?.let { if (it != settings.pauseWifiScanSelfAdb) settings.pauseWifiScanSelfAdb = it }
+        pendingStartupLaunchApp?.let { if (it != settings.startupLaunchApp) settings.startupLaunchApp = it }
         pendingDisableBtDuringProjection?.let { if (it != settings.disableBtDuringProjection) settings.disableBtDuringProjection = it }
         pendingEnableClusterVideo?.let { if (it != settings.enableClusterVideo) settings.enableClusterVideo = it }
         pendingClusterVideoResolution?.let { if (it != settings.clusterVideoResolution) settings.clusterVideoResolution = it }
@@ -863,6 +872,7 @@ class SettingsFragment : Fragment() {
     private fun customPendingChanges(): Boolean =
         (pendingGateOnZlinkBapAcc != null && pendingGateOnZlinkBapAcc != settings.gateOnZlinkBapAcc) ||
         (pendingPauseWifiScanSelfAdb != null && pendingPauseWifiScanSelfAdb != settings.pauseWifiScanSelfAdb) ||
+        (pendingStartupLaunchApp != null && pendingStartupLaunchApp != settings.startupLaunchApp) ||
         (pendingDisableBtDuringProjection != null && pendingDisableBtDuringProjection != settings.disableBtDuringProjection) ||
         (pendingEnableClusterVideo != null && pendingEnableClusterVideo != settings.enableClusterVideo) ||
         (pendingClusterVideoResolution != null && pendingClusterVideoResolution != settings.clusterVideoResolution) ||
@@ -2257,6 +2267,40 @@ class SettingsFragment : Fragment() {
             onClick = {
                 com.andrerinas.openheadunit.service.OpenHuNotificationService.openNotificationSettings(requireContext())
                 ToastUtils.showToast(requireContext(), R.string.openhu_service_mode_toast, Toast.LENGTH_LONG, force = true)
+            }
+        ))
+
+        val currentStartupApp = pendingStartupLaunchApp ?: settings.startupLaunchApp
+        val startupTarget = if (currentStartupApp.isNotEmpty()) {
+            FavoriteAppsPolicy.decode(currentStartupApp).firstOrNull()?.takeIf { it != FavoriteTarget.Empty }
+        } else null
+        items.add(SettingItem.SettingEntry(
+            stableId = "startupLaunchApp",
+            nameResId = R.string.startup_launch_app_title,
+            value = startupTarget?.let { AppLauncher.label(requireContext(), it) }
+                ?: getString(R.string.startup_launch_app_none),
+            searchKeywords = "startup launch background app camsam radar boot",
+            onClick = {
+                if (startupTarget == null) {
+                    findNavController().navigate(R.id.appDrawerFragment, AppDrawerFragment.pickActionArgs("startup_app_pick"))
+                } else {
+                    val options = arrayOf(
+                        getString(R.string.startup_launch_app_change),
+                        getString(R.string.startup_launch_app_disable)
+                    )
+                    MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                        .setTitle(R.string.startup_launch_app_title)
+                        .setItems(options) { _, which ->
+                            if (which == 0) {
+                                findNavController().navigate(R.id.appDrawerFragment, AppDrawerFragment.pickActionArgs("startup_app_pick"))
+                            } else {
+                                pendingStartupLaunchApp = ""
+                                checkChanges()
+                                updateSettingsList()
+                            }
+                        }
+                        .show()
+                }
             }
         ))
 

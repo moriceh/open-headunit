@@ -2044,4 +2044,8 @@
     <string name="openhu_service_mode_toast" translatable="false">Please enable Open Headunit in Notification Access.</string>
     <string name="pause_wifi_scan_self_adb_title" translatable="false">Pause Wi-Fi scans via Self-ADB</string>
     <string name="pause_wifi_scan_self_adb_desc" translatable="false">Disable background Wi-Fi scanning during wireless sessions using Self-ADB</string>
+    <string name="startup_launch_app_title" translatable="false">Launch app in background at startup</string>
+    <string name="startup_launch_app_none" translatable="false">Disabled</string>
+    <string name="startup_launch_app_change" translatable="false">Change app…</string>
+    <string name="startup_launch_app_disable" translatable="false">Disable</string>
 </resources>
