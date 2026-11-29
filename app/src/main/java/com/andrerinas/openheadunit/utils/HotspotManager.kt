@@ -19,6 +19,8 @@ import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.HotspotBandPre
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApBandPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApNetworkPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApState
+import com.andrerinas.openheadunit.utils.adb.AdbManager
+import kotlinx.coroutines.runBlocking
 
 /**
  * Manages WiFi Hotspot (tethering) using reflection + dexmaker.
@@ -254,7 +256,16 @@ object HotspotManager {
                 return true
             }
 
-            if (attemptedAny) {
+            // Fallback: start the system hotspot via Self-ADB (`cmd wifi start-softap`) when
+            // framework tethering calls are refused (non-privileged install without TETHER_PRIVILEGED).
+            val shellOutcome = startViaShell(context)
+            if (shellOutcome.up) {
+                everBroughtApUp = true
+                AppLog.i("HotspotManager: Hotspot started via Self-ADB shell fallback (cmd wifi start-softap).")
+                return true
+            }
+
+            if (attemptedAny || shellOutcome.attempted) {
                 // Only blame privileges when they are actually missing. On a unit that has
                 // WRITE_SETTINGS, and more so on one where a start has already worked, the honest
                 // answer is that the radio was busy — and telling that user to do it by hand is how
@@ -291,6 +302,61 @@ object HotspotManager {
     } catch (e: Exception) {
         AppLog.w("HotspotManager: Could not read the band preference (${e.message}); asking for 5 GHz and falling back.")
         HotspotBandPreference.AUTO
+    }
+
+    private data class ShellStartOutcome(val attempted: Boolean, val up: Boolean)
+
+    private fun startViaShell(context: Context): ShellStartOutcome {
+        val settings = try { Settings(context) } catch (_: Exception) { null }
+        val sysConfig = HotspotConfigReader.getSystemHotspotConfig(context)
+        val manualSsid = settings?.hotspotSsid?.trim().orEmpty()
+        val ssid = manualSsid.ifEmpty { sysConfig?.first.orEmpty() }
+        if (ssid.isEmpty()) {
+            AppLog.w("HotspotManager: Shell start skipped — no stored or manual hotspot SSID.")
+            return ShellStartOutcome(attempted = false, up = false)
+        }
+        val manualPass = settings?.hotspotPassword.orEmpty()
+        val passphrase = manualPass.ifEmpty { sysConfig?.second.orEmpty() }
+        val token = if (passphrase.isEmpty()) "open" else "wpa2"
+        val bandFlag = bandFlagFor(bandPreference(context))
+        val passphraseArg = if (passphrase.isEmpty()) "" else " \"$passphrase\""
+        val command = "cmd wifi start-softap \"$ssid\" $token$passphraseArg$bandFlag"
+        AppLog.i("HotspotManager: Starting the hotspot via Self-ADB shell: $command")
+
+        val (code, out) = runBlocking { AdbManager.exec(context, command) }
+        if (code == -1) {
+            AppLog.e("HotspotManager: Self-ADB shell start failed — could not reach adbd on 127.0.0.1:5555 ($out).")
+            return ShellStartOutcome(attempted = false, up = false)
+        }
+
+        val up = awaitApUp(context)
+        if (up) {
+            AppLog.i("HotspotManager: Hotspot came up after Self-ADB shell start.")
+        } else {
+            AppLog.w("HotspotManager: Self-ADB shell start returned but AP did not come up within ${AP_STATE_TIMEOUT_MS / 1000}s. ${refusalReason(out)}")
+        }
+        return ShellStartOutcome(attempted = true, up = up)
+    }
+
+    private fun bandFlagFor(preference: HotspotBandPreference): String = when (preference) {
+        HotspotBandPreference.AUTO -> ""
+        HotspotBandPreference.FORCE_5GHZ -> " -b 5"
+        HotspotBandPreference.FORCE_2_4GHZ -> " -b 2"
+    }
+
+    private fun refusalReason(output: String): String {
+        val text = output.trim()
+        if (text.isEmpty()) return "No output from the shell."
+        return when {
+            text.contains("SecurityException", ignoreCase = true) ||
+                text.contains("Permission denied", ignoreCase = true) ||
+                text.contains("START_SOFT_AP", ignoreCase = true) ->
+                "the framework refused START_SOFT_AP. Output: $text"
+            text.contains("unknown command", ignoreCase = true) ||
+                text.contains("usage:", ignoreCase = true) ->
+                "cmd wifi start-softap not supported on this build. Output: $text"
+            else -> "Output: $text"
+        }
     }
 
     /**
