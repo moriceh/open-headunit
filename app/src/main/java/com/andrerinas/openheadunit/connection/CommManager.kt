@@ -1716,28 +1716,30 @@ class CommManager(
     private fun pauseWifiScanViaSelfAdb(pause: Boolean) {
         _scope.launch(Dispatchers.IO) {
             try {
+                val stateArg = if (pause) "disable" else "enable"
+                val scanAlwaysCmd = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    "cmd wifi set-scan-always-available ${if (pause) "disabled" else "enabled"}"
+                } else {
+                    "settings put global wifi_scan_always_enabled ${if (pause) 0 else 1}"
+                }
+                val apkPath = context.applicationInfo.sourceDir
+                val autojoinCmd = if (android.os.Build.VERSION.SDK_INT >= 26 && !apkPath.isNullOrEmpty()) {
+                    "CLASSPATH=\"$apkPath\" app_process /system/bin com.andrerinas.openheadunit.connection.wifi.scan.WifiScanShellHelper $stateArg"
+                } else {
+                    null
+                }
+                val fullCmd = listOfNotNull(scanAlwaysCmd, autojoinCmd).joinToString("; ")
+                val (code, out) = com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, fullCmd)
                 if (pause) {
-                    val cmd = if (android.os.Build.VERSION.SDK_INT >= 30) {
-                        "cmd wifi set-scan-always-available disabled"
-                    } else {
-                        "settings put global wifi_scan_always_enabled 0"
-                    }
-                    val (code, out) = com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, cmd)
                     if (code == 0) {
                         wifiScanPausedBySelfAdb = true
-                        AppLog.i("CommManager: Wi-Fi scanning paused via Self-ADB ($cmd)")
+                        AppLog.i("CommManager: Wi-Fi scanning & autojoin paused via Self-ADB ($fullCmd). Output: $out")
                     } else {
                         AppLog.w("CommManager: Self-ADB Wi-Fi scan pause failed ($out)")
                     }
                 } else {
                     wifiScanPausedBySelfAdb = false
-                    val cmd = if (android.os.Build.VERSION.SDK_INT >= 30) {
-                        "cmd wifi set-scan-always-available enabled"
-                    } else {
-                        "settings put global wifi_scan_always_enabled 1"
-                    }
-                    com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, cmd)
-                    AppLog.i("CommManager: Wi-Fi scanning restored via Self-ADB ($cmd)")
+                    AppLog.i("CommManager: Wi-Fi scanning & autojoin restored via Self-ADB ($fullCmd). Output: $out")
                 }
             } catch (e: Exception) {
                 AppLog.w("CommManager: Self-ADB Wi-Fi scan control failed: ${e.message}")
