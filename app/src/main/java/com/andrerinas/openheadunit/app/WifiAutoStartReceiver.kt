@@ -40,6 +40,10 @@ class WifiAutoStartReceiver : BroadcastReceiver() {
 
     companion object {
         fun checkAndStart(context: Context) {
+            if (!ZlinkBapAccPolicy.ignitionOn(context)) {
+                AppLog.i("AccGate: ignition off, deferring the WiFi auto-start check")
+                return
+            }
             // Read settings from device-protected storage for maximum reliability
             if (!Settings.isAutoStartOnWifiEnabled(context)) return
             val targetSsid = Settings.getAutoStartWifiSsid(context).removeSurrounding("\"")

@@ -1154,6 +1154,9 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         if (settings.showPerformanceOverlay) {
             attachPerformanceOverlay()
         }
+        if (settings.showClusterOnMainDisplay) {
+            findViewById<FrameLayout>(R.id.container)?.let { ClusterOverlay.attach(this, it) }
+        }
 
         videoDecoder.dimensionsListener = this
         lifecycleScope.launch {
@@ -2982,6 +2985,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     }
 
     override fun onDestroy() {
+        ClusterOverlay.detach()
         clearTwoFingerTracking()
         // TextureView/GLES destruction can arrive after this activity removes its callback.
         // Stop our target now, while it is still valid, without touching a replacement owner.

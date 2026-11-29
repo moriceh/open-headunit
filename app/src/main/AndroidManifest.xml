@@ -288,6 +288,17 @@
             android:name=".main.FloatingButtonService"
             android:exported="false" />
 
+        <service
+            android:name=".service.OpenHuNotificationService"
+            android:label="@string/title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:foregroundServiceType="connectedDevice"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Ends the permission record's entry when Android answers, even while AapService is
              down. Only our own PendingIntents reach it, so it is not exported. -->
         <receiver
@@ -353,6 +364,17 @@
                 <action android:name="com.andrerinas.openheadunit.ACTION_LOG_MARKER" />
                 <action android:name="com.andrerinas.openheadunit.ACTION_SCREEN_OFF" />
                 <action android:name="com.andrerinas.openheadunit.ACTION_SCREEN_ON" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".app.ZlinkBapAccReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.zlinktobap.ACC_ON" />
+                <action android:name="com.zlinktobap.ACC_OFF" />
+                <action android:name="com.zlinktobap.ACC_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

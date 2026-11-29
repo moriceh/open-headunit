@@ -180,6 +180,79 @@ internal class ServiceDiscoveryResponse private constructor(proto: Control.Servi
 
             services.add(video)
 
+            if (settings.enableClusterVideo) {
+                val (streamW, streamH) = when (settings.clusterVideoResolution) {
+                    "800x480" -> 800 to 480
+                    "1920x1080" -> 1920 to 1080
+                    "2560x1440" -> 2560 to 1440
+                    "3840x2160" -> 3840 to 2160
+                    "720x1280" -> 720 to 1280
+                    "1080x1920" -> 1080 to 1920
+                    else -> 1280 to 720
+                }
+                val clusterResolution = when (settings.clusterVideoResolution) {
+                    "800x480" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+                    "1280x720" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
+                    "1920x1080" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1920x1080
+                    "2560x1440" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._2560x1440
+                    "3840x2160" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._3840x2160
+                    "720x1280" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._720x1280
+                    "1080x1920" -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1080x1920
+                    else -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
+                }
+                val clusterDpi = if (settings.clusterVideoDpi > 0) settings.clusterVideoDpi else 160
+                val clusterParE4 = settings.getClusterPixelAspectRatioE4(streamW, streamH)
+                val clusterVideo = Control.Service.newBuilder().also { service ->
+                    service.id = Channel.ID_VID_CLUSTER
+                    service.mediaSinkService = Control.Service.MediaSinkService.newBuilder().also { sink ->
+                        sink.availableType = Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
+                        sink.audioType = Media.AudioStreamType.NONE
+                        sink.availableWhileInCall = true
+
+                        // Protobuf on MediaSinkService: Tag 6 = display_id (1), Tag 7 = display_type (1 = CLUSTER)
+                        sink.setUnknownFields(com.google.protobuf.UnknownFieldSet.newBuilder()
+                            .addField(6, com.google.protobuf.UnknownFieldSet.Field.newBuilder().addVarint(1L).build())
+                            .addField(7, com.google.protobuf.UnknownFieldSet.Field.newBuilder().addVarint(1L).build())
+                            .build())
+
+                        sink.addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
+                            codecResolution = clusterResolution
+                            frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
+                            setDensity(clusterDpi)
+                            setPixelAspectRatioE4(clusterParE4)
+                            setMarginWidth(0)
+                            setMarginHeight(0)
+                            setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP)
+                        }.build())
+
+                        if (settings.videoCodec == VideoDecoder.CodecType.H265.settingsValue) {
+                            sink.addVideoConfigs(Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
+                                codecResolution = clusterResolution
+                                frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
+                                setDensity(clusterDpi)
+                                setPixelAspectRatioE4(clusterParE4)
+                                setMarginWidth(0)
+                                setMarginHeight(0)
+                                setVideoCodecType(Media.MediaCodecType.MEDIA_CODEC_VIDEO_H265)
+                            }.build())
+                        }
+                    }.build()
+                }.build()
+                services.add(clusterVideo)
+                AppLog.i("[ServiceDiscovery] Announcing Secondary Cluster MediaSinkService on channel ${Channel.ID_VID_CLUSTER} (DisplayType=CLUSTER, displayId=1, res=$clusterResolution, PAR=$clusterParE4, aspect='${settings.clusterVideoAspectRatio}')")
+
+                val clusterInput = Control.Service.newBuilder().also { service ->
+                    service.id = Channel.ID_INP_CLUSTER
+                    service.inputSourceService = Control.Service.InputSourceService.newBuilder().also {
+                        it.setUnknownFields(com.google.protobuf.UnknownFieldSet.newBuilder()
+                            .addField(5, com.google.protobuf.UnknownFieldSet.Field.newBuilder().addVarint(1L).build())
+                            .build())
+                    }.build()
+                }.build()
+                services.add(clusterInput)
+                AppLog.i("[ServiceDiscovery] Announcing Secondary Cluster InputSourceService on channel ${Channel.ID_INP_CLUSTER} (displayId=1)")
+            }
+
             val input = Control.Service.newBuilder().also { service ->
                 service.id = Channel.ID_INP
                 service.inputSourceService = Control.Service.InputSourceService.newBuilder().also {

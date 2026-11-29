@@ -39,6 +39,11 @@ class AutoStartReceiver : BroadcastReceiver() {
             return
         }
 
+        if (!ZlinkBapAccPolicy.ignitionOn(context)) {
+            AppLog.i("AccGate: ignition off, ignoring the Bluetooth event")
+            return
+        }
+
         if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {
             val device = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)

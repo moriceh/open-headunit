@@ -41,4 +41,9 @@
         <item>@string/video_fit_mode_cover</item>
     </string-array>
 
+    <string-array name="ms9120_color_formats">
+        <item>YUV422 (fastest)</item>
+        <item>RGB888 (quality)</item>
+        <item>RGB565 (experimental)</item>
+    </string-array>
 </resources>

@@ -12,6 +12,9 @@ object KeyCode {
     /** Android Auto's phone key on the wire. */
     const val KEY_TEL = 65540
 
+    /** Custom logical key: show the MS9120 now-playing toast for the current track. */
+    const val KEYCODE_SHOW_MEDIA_TOAST = 65541
+
     val supported = listOf(
         // Standard Android KeyEvents used in the convert method or common
         KeyEvent.KEYCODE_SOFT_LEFT,

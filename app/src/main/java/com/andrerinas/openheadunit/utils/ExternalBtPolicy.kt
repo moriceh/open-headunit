@@ -20,7 +20,7 @@ package com.andrerinas.openheadunit.utils
 object ExternalBtPolicy {
 
     /** Serial device nodes that only exist when a discrete Bluetooth module is wired to a UART. */
-    private val DEVICE_NODES = listOf("/dev/rf_serial", "/dev/zj_bt_serial")
+    private val DEVICE_NODES = listOf("/dev/rf_serial", "/dev/zj_bt_serial", "/dev/BT_serial")
 
     /** Unix sockets on which a ZJ daemon carries the RFCOMM stream; the probe tries them in order. */
     val ZJ_SOCKET_PATHS = listOf("/dev/socket/zj_bt_socket")

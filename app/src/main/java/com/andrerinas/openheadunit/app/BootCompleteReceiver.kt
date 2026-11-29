@@ -19,6 +19,20 @@ class BootCompleteReceiver : BroadcastReceiver() {
 
         AppLog.i("Boot auto-start: received action=$action")
 
+        try {
+            val s = com.andrerinas.openheadunit.App.provide(context).settings
+            if (s.disableBtDuringProjection && ZlinkBapAccPolicy.ignitionOn(context)) {
+                com.andrerinas.openheadunit.utils.BluetoothHelper.setBluetoothEnabled(context, true)
+            }
+        } catch (e: Exception) {
+            AppLog.w("BootCompleteReceiver: could not restore Bluetooth at boot: ${e.message}")
+        }
+
+        if (!ZlinkBapAccPolicy.ignitionOn(context)) {
+            AppLog.i("AccGate: ignition off, boot auto-start deferred until the ignition comes back")
+            return
+        }
+
         val isLocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
                       !(context.getSystemService(Context.USER_SERVICE) as UserManager).isUserUnlocked
 

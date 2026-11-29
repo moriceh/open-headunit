@@ -42,6 +42,7 @@ import com.andrerinas.openheadunit.app.BootLoopPolicy
 import com.andrerinas.openheadunit.app.BootScreenPolicy
 import com.andrerinas.openheadunit.app.BtAutoDisconnectArm
 import com.andrerinas.openheadunit.app.BtAutoDisconnectPolicy
+import com.andrerinas.openheadunit.app.ZlinkBapAccPolicy
 import com.andrerinas.openheadunit.app.ExternalPowerArm
 import com.andrerinas.openheadunit.app.ExternalPowerDisconnectPolicy
 import com.andrerinas.openheadunit.app.ExternalPowerStep
@@ -223,7 +224,7 @@ class AapService : Service() {
     }
 
     private var aaPresentationSession: AaPresentationSession? = null
-    private var lastAaMediaMetadata: MediaPlayback.MediaMetaData? = null
+    internal var lastAaMediaMetadata: MediaPlayback.MediaMetaData? = null
     private var lastAaPlaybackPositionMs: Long = 0L
     private var lastAaPlaybackIsPlaying: Boolean? = null
     private var lastAaPlaybackPaused = false
@@ -606,6 +607,17 @@ class AapService : Service() {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData, session: AaPresentationSession) {
         if (!acceptPresentationSession(session)) return
         lastAaMediaMetadata = meta
+        if (settings.enableMs9120Usb) {
+            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onMediaMetadataReceived(
+                meta.song, meta.artist
+            )
+        }
+        if (settings.enableMs9120Usb && settings.ms9120ShowMediaToast) {
+            val art = if (meta.hasAlbumArt()) meta.albumArt.toByteArray() else null
+            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.showMediaToast(
+                meta.song, meta.artist, art
+            )
+        }
         if (!shouldSyncAaMediaMetadata()) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null
@@ -903,6 +915,12 @@ class AapService : Service() {
                         maybeTearDownBeforeLinkGoes(LinkLossTrigger.WIFI_STATION_DISABLING) { goAsync() }
                     }
                 }
+                ZlinkBapAccPolicy.ACTION_ACC_ON,
+                ZlinkBapAccPolicy.ACTION_ACC_OFF,
+                ZlinkBapAccPolicy.ACTION_STATE_CHANGED -> {
+                    ZlinkBapAccPolicy.applyState(intent)
+                    onAccStateUpdate(intent)
+                }
                 else -> {
                     // OEM boot/ACC/wake intents — log with extras for diagnostics
                     AppLog.i("WakeDetect: $action")
@@ -923,6 +941,10 @@ class AapService : Service() {
      * a long time, or an OEM boot/ACC intent was received by the dynamic receiver).
      */
     private fun onHibernateWake(trigger: String) {
+        if (!ZlinkBapAccPolicy.ignitionOn(this)) {
+            AppLog.i("AccGate: ignition off, ignoring hibernate wake ($trigger)")
+            return
+        }
         AccPowerState.noteWake()
         replaySleepHold(trigger)
         // Debounce: don't re-trigger within 10 seconds (covers BootCompleteReceiver + this)
@@ -1075,7 +1097,35 @@ class AapService : Service() {
      * If the connection is still active (e.g. brief screen toggle), returns to the
      * projection activity. Otherwise launches the main UI and checks USB.
      */
+    private fun onAccStateUpdate(intent: Intent) {
+        if (!ZlinkBapAccPolicy.gateActive(this)) return
+        val accOn = ZlinkBapAccPolicy.accOn
+        AppLog.i("AccGate: ignition ${if (accOn) "ON" else "OFF"} (reason: ${ZlinkBapAccPolicy.lastChangeReason}), session up=${commManager.isConnected}")
+        if (!accOn) {
+            commManager.pauseForSleep()
+            AccPowerState.noteOff("ZlinkBapAcc")
+            wifiLauncherManager.stop()
+            if (commManager.isConnected) {
+                commManager.disconnect(sendByeBye = true, isUserExit = false)
+            }
+        } else {
+            AccPowerState.noteWake()
+            replaySleepHold("ZlinkBapAcc_ON")
+            WifiAutoStartReceiver.checkAndStart(this)
+            if (settings.disableBtDuringProjection) {
+                BluetoothHelper.setBluetoothEnabled(this, true, serviceScope)
+            }
+            if (settings.showsWifi()) {
+                wifiLauncherManager.setActiveFromSettings()
+            }
+        }
+    }
+
     private fun onScreenOnAutoStart() {
+        if (!ZlinkBapAccPolicy.ignitionOn(this)) {
+            AppLog.i("AccGate: ignition off, skipping screen-on auto-start")
+            return
+        }
         // Debounce: don't re-trigger within 5 seconds
         val now = SystemClock.elapsedRealtime()
         if (now - lastWakeHandledTimestamp < 5_000) {
@@ -1296,8 +1346,15 @@ class AapService : Service() {
             override fun release() = demoteAfterMicrophone()
         }
 
+        if (ZlinkBapAccPolicy.gateActive(this) && !ZlinkBapAccPolicy.stateKnown) {
+            ZlinkBapAccPolicy.requestState(this)
+        }
+
         // Handle immediate WiFi auto-start check (e.g. if already connected on boot/wake)
         WifiAutoStartReceiver.checkAndStart(this)
+        if (settings.disableBtDuringProjection && ZlinkBapAccPolicy.ignitionOn(this)) {
+            BluetoothHelper.setBluetoothEnabled(this, true, serviceScope)
+        }
 
         // Create the session early so it exists for the keymap and for early button presses.
         // From API 26 the platform sends media keys to the app that played last, so an early
@@ -1517,7 +1574,7 @@ class AapService : Service() {
                             onDisconnected(state)
                         }
                     }
-                    else -> {}
+                else -> {}
                 }
             }
         }
@@ -2561,6 +2618,9 @@ class AapService : Service() {
             // which is exactly when a session would otherwise vanish without closing. See
             // LinkLossTeardownPolicy.
             ACC_OFF_ACTIONS.forEach { addAction(it) }
+            addAction(ZlinkBapAccPolicy.ACTION_ACC_ON)
+            addAction(ZlinkBapAccPolicy.ACTION_ACC_OFF)
+            addAction(ZlinkBapAccPolicy.ACTION_STATE_CHANGED)
         }
         ContextCompat.registerReceiver(
             this, wakeDetectReceiver,
@@ -4140,6 +4200,9 @@ class AapService : Service() {
                 }
             }
             ACTION_BT_AUTO_START          -> {
+                if (!ZlinkBapAccPolicy.ignitionOn(this)) {
+                    AppLog.i("AccGate: ignition off, ignoring BT auto-start")
+                } else {
                 // A Native mode stopped by a user exit stays dead unless something re-arms it, but
                 // a re-arm recreates the network and costs the phone its saved profile. So Native is
                 // forced only when it cannot accept at all. The rule is on BtAutoStartRearmPolicy;
@@ -4205,6 +4268,7 @@ class AapService : Service() {
                     // Skipped while an attempt is in flight, because that ACL is our own poke's.
                     AppLog.i("AapService: Bluetooth auto-start: Native AA is armed with a live group, leaving it alone.")
                     launcher?.triggerWifiDirectRefresh()
+                }
                 }
             }
             ACTION_NEARBY_CONNECT         -> {

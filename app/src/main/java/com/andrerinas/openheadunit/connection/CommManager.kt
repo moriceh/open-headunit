@@ -1230,6 +1230,36 @@ class CommManager(
             withLiveTransport(transport, ConnectionState.HandshakeComplete) {
                 _connectionState.value = ConnectionState.TransportStarted
             }
+            if (settings.enableClusterVideo) {
+                if (settings.showClusterOnMainDisplay) {
+                    com.andrerinas.openheadunit.aap.ClusterVideoStreamer.frameListener = { data, offset, length ->
+                        com.andrerinas.openheadunit.aap.ClusterOverlay.onUnit(data, offset, length)
+                    }
+                } else if (settings.enableMs9120Usb) {
+                    com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onKeyframeNeeded = {
+                        _scope.launch {
+                            requestClusterKeyframe()
+                        }
+                    }
+                    com.andrerinas.openheadunit.aap.ClusterVideoStreamer.frameListener = { data, offset, length ->
+                        com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onFrame(data, offset, length)
+                    }
+                    com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.attach(context, settings)
+                    com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onAndroidAutoConnected()
+                } else if (settings.enableClusterVideoTcpDebug) {
+                    com.andrerinas.openheadunit.aap.ClusterVideoStreamer.onClientConnected = {
+                        transport.send(com.andrerinas.openheadunit.aap.protocol.messages.VideoFocusEvent(gain = false, unsolicited = false, channel = com.andrerinas.openheadunit.aap.protocol.Channel.ID_VID_CLUSTER))
+                        _scope.launch {
+                            delay(400)
+                            transport.send(com.andrerinas.openheadunit.aap.protocol.messages.VideoFocusEvent(gain = true, unsolicited = true, channel = com.andrerinas.openheadunit.aap.protocol.Channel.ID_VID_CLUSTER))
+                        }
+                    }
+                    com.andrerinas.openheadunit.aap.ClusterVideoStreamer.start(settings.clusterVideoTcpPort, _scope)
+                }
+            }
+            if (settings.disableBtDuringProjection) {
+                BluetoothHelper.setBluetoothEnabled(context, false)
+            }
         } catch (e: Exception) {
             withLiveTransport(transport, ConnectionState.HandshakeComplete) {
                 _connectionState.value = ConnectionState.Error("Start reading failed: ${e.message}")
@@ -1403,6 +1433,12 @@ class CommManager(
             return
         }
         var logicalCode = code
+        if (logicalCode == com.andrerinas.openheadunit.input.KeyCode.KEYCODE_SHOW_MEDIA_TOAST) {
+            if (isPress) {
+                com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.showCurrentToast()
+            }
+            return
+        }
 
         // [FIX] BMW/Rotary Enter remapping: Most AA apps expect DPAD_CENTER (23) for selection,
         // but physical rotary knobs often send ENTER (66). Remap 66 -> 23 to ensure selection works.
@@ -1671,6 +1707,15 @@ class CommManager(
     // Disconnect
     // -----------------------------------------------------------------------------------------
 
+    private suspend fun requestClusterKeyframe() {
+        val transport = _transport ?: return
+        if (_connectionState.value !is ConnectionState.TransportStarted) return
+        AppLog.i("CommManager: Triggering cluster video focus cycle for IDR keyframe")
+        transport.send(com.andrerinas.openheadunit.aap.protocol.messages.VideoFocusEvent(gain = false, unsolicited = false, channel = com.andrerinas.openheadunit.aap.protocol.Channel.ID_VID_CLUSTER))
+        delay(350)
+        transport.send(com.andrerinas.openheadunit.aap.protocol.messages.VideoFocusEvent(gain = true, unsolicited = true, channel = com.andrerinas.openheadunit.aap.protocol.Channel.ID_VID_CLUSTER))
+    }
+
     /**
      * Initiates a disconnect.
      *
@@ -1827,7 +1872,14 @@ class CommManager(
                     closeAudio()
                 }
             },
-            close = { connection?.disconnect() },
+            close = {
+                connection?.disconnect()
+                com.andrerinas.openheadunit.aap.ClusterVideoStreamer.stop()
+                com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onAndroidAutoDisconnected()
+                if (settings.disableBtDuringProjection && com.andrerinas.openheadunit.app.ZlinkBapAccPolicy.ignitionOn(context)) {
+                    BluetoothHelper.setBluetoothEnabled(context, true)
+                }
+            },
             onError = { phase, e -> AppLog.e("CommManager: doDisconnect $phase failed: ${e.message}") }
         )
     }

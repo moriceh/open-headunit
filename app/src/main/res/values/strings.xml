@@ -1994,4 +1994,52 @@
     <string name="bg_color_green">Green</string>
     <string name="bg_color_blue">Blue</string>
     <string name="bg_color_hex_hint">Color (#RRGGBB)</string>
+    <string name="disable_bt_during_projection_title">Disable Bluetooth during Android Auto</string>
+    <string name="disable_bt_during_projection_desc">Turn off Bluetooth during Android Auto and re-enable on disconnect</string>
+
+    <string name="cluster_display_category">Cluster display</string>
+    <string name="enable_cluster_video_title">Secondary Video Stream (HUD / Cluster)</string>
+    <string name="enable_cluster_video_desc">Announce secondary display for Android Auto navigation cluster view</string>
+    <string name="cluster_video_resolution_title">HUD Resolution</string>
+    <string name="cluster_video_aspect_ratio_title">Cluster Aspect Ratio</string>
+    <string name="cluster_video_aspect_ratio_desc">Target aspect ratio of your cluster screen (e.g. 21:9, 8:3, 16:9, or 1920x720). Informs Android Auto to compensate rendering without distortion.</string>
+    <string name="cluster_video_aspect_ratio_custom">Custom ratio…</string>
+    <string name="cluster_video_aspect_ratio_custom_hint">e.g. 21:9, 8:3, 1920x720</string>
+    <string name="cluster_video_dpi_title">HUD Pixel density (DPI)</string>
+    <string name="cluster_video_dpi_desc">Density the phone lays the cluster UI out at. 0 (blank) = automatic. Takes effect on the next Android Auto connection.</string>
+    <string name="cluster_video_dpi_range">DPI must be 0–960</string>
+    <string name="enable_cluster_video_tcp_debug_title">TCP streaming (debug)</string>
+    <string name="enable_cluster_video_tcp_debug_desc">Stream raw H.264 over TCP to VLC/ffplay (disabled if MS9120 is on)</string>
+    <string name="cluster_video_port_title">HUD TCP Streaming Port</string>
+    <string name="cluster_video_port_desc">Local TCP port for VLC/ffplay video streaming (default 5000)</string>
+    <string name="show_cluster_on_main_title">Show cluster in an overlay window (debug)</string>
+    <string name="show_cluster_on_main_desc">Render the cluster stream in a floating window over the main view</string>
+    <string name="ms9120_category">USB video output (MS9120)</string>
+    <string name="enable_ms9120_usb_title">Enable USB video output (MS9120)</string>
+    <string name="enable_ms9120_usb_desc">Send the cluster stream to an MS9120/MS912x/MS9132 HDMI dongle over USB</string>
+    <string name="ms9120_resolution_title">Video resolution</string>
+    <string name="ms9120_color_format_title">Color format</string>
+    <string name="ms9120_frame_skip_title">Frame skipping</string>
+    <string name="ms9120_frame_skip_desc">Drop late frames to hold real-time speed (strongly recommended)</string>
+    <string name="ms9120_stretch_title">Stretch image</string>
+    <string name="ms9120_stretch_desc">Fill the whole output area (ignore aspect ratio)</string>
+    <string name="ms9120_show_media_toast_title">Now-playing toast</string>
+    <string name="ms9120_show_media_toast_desc">Show song title and artist on the cluster screen on track change</string>
+    <string name="ms9120_show_radar_toast_title">Radar alert toast</string>
+    <string name="ms9120_show_radar_toast_desc">Show speed-limit sign and progress bar on the cluster in radar zones</string>
+    <string name="ms9120_pill_max_width_title">Pill maximum width (%)</string>
+    <string name="ms9120_pill_max_width_desc" formatted="false">Maximum width percentage of Now Playing and Radar alert pills (20%–100%)</string>
+    <string name="ms9120_pill_layout_mode_title">Pill layout mode</string>
+    <string name="ms9120_pill_layout_mode_horizontal">Horizontal (Art / sign on left)</string>
+    <string name="ms9120_pill_layout_mode_vertical">Vertical (Art / sign on top)</string>
+    <string name="ms9120_idle_text">Android Auto not connected</string>
+    <string name="zxw_acc_gate_title" translatable="false">Gate connection attempts on the vehicle ignition (ACC)</string>
+    <string name="zxw_acc_gate_description" translatable="false">Suspend reconnection when ignition is off via ZLinkToBAP broadcasts</string>
+    <string name="zxw_acc_gate_toast_off" translatable="false">Ignition off: connection attempts suspended</string>
+    <string name="zxw_acc_gate_toast_on" translatable="false">Ignition on: resuming connection attempts</string>
+    <string name="key_show_media_toast" translatable="false">Show MS9120 Now-Playing Toast</string>
+    <string name="openhu_service_mode_title" translatable="false">Background Service Mode (Guaranteed Boot)</string>
+    <string name="openhu_service_mode_active" translatable="false">Enabled (Active on boot via Notification Listener)</string>
+    <string name="openhu_service_mode_inactive" translatable="false">Not enabled — Tap to open system settings</string>
+    <string name="openhu_service_mode_toast" translatable="false">Please enable Open Headunit in Notification Access.</string>
 </resources>

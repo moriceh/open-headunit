@@ -108,6 +108,14 @@ internal class AapMessageHandlerType(
             }
         }
 
+        // 1.5 Cluster / HUD Video stream (ID_VID_CLUSTER)
+        if (message.channel == Channel.ID_VID_CLUSTER) {
+            if (ClusterVideoStreamer.process(message)) {
+                transport.captureMediaAck(message.channel)?.let { transport.sendMediaAck(message.channel, it) }
+                return
+            }
+        }
+
         // 2. Try processing as Audio stream (Speech, System, Media)
         if (message.isAudio && AudioMediaPayload.isMedia(msgType)) {
             val ackSession = if (AudioMediaPayload.requiresAck(msgType)) transport.captureMediaAck(message.channel) else null

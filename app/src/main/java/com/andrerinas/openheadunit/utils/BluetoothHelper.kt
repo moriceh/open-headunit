@@ -19,10 +19,76 @@ import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NamedPhonePoli
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import com.andrerinas.openheadunit.connection.wifi.MacAddressPolicy
+import com.andrerinas.openheadunit.utils.adb.AdbManager
 import com.andrerinas.openheadunit.utils.bluetooth.BluetoothPeerDiscovery
 import com.andrerinas.openheadunit.utils.bluetooth.BluetoothPeerInventory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 object BluetoothHelper {
+
+    /**
+     * Enables or disables Bluetooth using the standard Android adapter API, with a privileged
+     * Self-ADB shell fallback (`cmd bluetooth_manager`, `svc bluetooth`, `settings put global`)
+     * and a verification/retry loop.
+     */
+    fun setBluetoothEnabled(context: Context, enabled: Boolean, scope: CoroutineScope? = null) {
+        val action = if (enabled) "enable" else "disable"
+        val stateInt = if (enabled) 1 else 0
+        AppLog.i("BluetoothHelper: Setting Bluetooth state -> $action")
+
+        // 1. Standard Android Adapter API
+        try {
+            val adapter = getBluetoothAdapter(context)
+            if (adapter != null) {
+                if (enabled && !adapter.isEnabled) {
+                    @Suppress("DEPRECATION")
+                    adapter.enable()
+                } else if (!enabled && adapter.isEnabled) {
+                    @Suppress("DEPRECATION")
+                    adapter.disable()
+                }
+            }
+        } catch (e: Exception) {
+            AppLog.w("BluetoothHelper: Standard adapter $action failed: ${e.message}")
+        }
+
+        // 2. Privileged shell / Self-ADB fallback with verification & retry loop.
+        try {
+            val targetScope = scope ?: CoroutineScope(Dispatchers.IO + SupervisorJob())
+            targetScope.launch(Dispatchers.IO + NonCancellable) {
+                val shellCmd = "cmd bluetooth_manager $action; svc bluetooth $action; settings put global bluetooth_on $stateInt"
+                val out = AdbManager.exec(context, "$shellCmd; getprop bluetooth.on; dumpsys bluetooth_manager | grep -i 'State:' | head -n 1").second
+                AppLog.i("BluetoothHelper: shell $action initial output: $out")
+
+                var confirmed = false
+                for (attempt in 1..6) {
+                    delay(500)
+                    val isNowEnabled = try { getBluetoothAdapter(context)?.isEnabled } catch (_: Exception) { null }
+                    if (isNowEnabled == enabled) {
+                        AppLog.i("BluetoothHelper: Bluetooth state successfully reached -> $action (attempt $attempt)")
+                        confirmed = true
+                        break
+                    }
+                    if (attempt == 3) {
+                        AppLog.d("BluetoothHelper: Bluetooth still not $action after 1.5s, re-triggering shell commands...")
+                        AdbManager.exec(context, shellCmd)
+                    }
+                }
+
+                if (!confirmed) {
+                    val finalState = try { getBluetoothAdapter(context)?.isEnabled } catch (_: Exception) { null }
+                    AppLog.w("BluetoothHelper: Bluetooth did not reach the requested $action state (final=${finalState ?: "unknown"}).")
+                }
+            }
+        } catch (e: Exception) {
+            AppLog.w("BluetoothHelper: Shell $action failed: ${e.message}")
+        }
+    }
 
     /**
      * Reads app settings, requiring an initialized app component and an unlocked caller.
