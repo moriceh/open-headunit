@@ -288,17 +288,6 @@
             android:name=".main.FloatingButtonService"
             android:exported="false" />
 
-        <service
-            android:name=".service.OpenHuNotificationService"
-            android:label="@string/title"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:foregroundServiceType="connectedDevice"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
         <!-- Ends the permission record's entry when Android answers, even while AapService is
              down. Only our own PendingIntents reach it, so it is not exported. -->
         <receiver

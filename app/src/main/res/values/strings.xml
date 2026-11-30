@@ -2040,11 +2040,10 @@
     <string name="zxw_acc_gate_description" translatable="false">Suspend reconnection when ignition is off via ZLinkToBAP broadcasts</string>
     <string name="zxw_acc_gate_toast_off" translatable="false">Ignition off: connection attempts suspended</string>
     <string name="zxw_acc_gate_toast_on" translatable="false">Ignition on: resuming connection attempts</string>
+    <string name="zxw_acc_off_delay_title" translatable="false">ACC OFF disconnect delay</string>
+    <string name="zxw_acc_off_delay_desc" translatable="false">Wait before disconnecting after ACC OFF (1–60s)</string>
+    <string name="zxw_acc_off_delay_range" translatable="false">Delay must be 1–60 seconds</string>
     <string name="key_show_media_toast" translatable="false">Show MS9120 Now-Playing Toast</string>
-    <string name="openhu_service_mode_title" translatable="false">Background Service Mode (Guaranteed Boot)</string>
-    <string name="openhu_service_mode_active" translatable="false">Enabled (Active on boot via Notification Listener)</string>
-    <string name="openhu_service_mode_inactive" translatable="false">Not enabled — Tap to open system settings</string>
-    <string name="openhu_service_mode_toast" translatable="false">Please enable Open Headunit in Notification Access.</string>
     <string name="pause_wifi_scan_self_adb_title" translatable="false">Pause Wi-Fi scans via Self-ADB</string>
     <string name="pause_wifi_scan_self_adb_desc" translatable="false">Disable background Wi-Fi scanning during wireless sessions using Self-ADB</string>
     <string name="startup_launch_app_title" translatable="false">Launch app in background at startup</string>

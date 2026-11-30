@@ -189,6 +189,7 @@ class SettingsFragment : Fragment() {
     /** The ESP32 relay keeps its own store, so its master switch is held here until Save. */
     private var pendingEsp32RelayEnabled: Boolean? = null
     private var pendingGateOnZlinkBapAcc: Boolean? = null
+    private var pendingAccOffDisconnectDelaySeconds: Int? = null
     private var pendingPauseWifiScanSelfAdb: Boolean? = null
     private var pendingStartupLaunchApp: String? = null
     private var pendingDisableBtDuringProjection: Boolean? = null
@@ -655,6 +656,7 @@ class SettingsFragment : Fragment() {
 
         pendingUseGps?.let { if (it != settings.useGpsForNavigation) settings.useGpsForNavigation = it }
         pendingGateOnZlinkBapAcc?.let { if (it != settings.gateOnZlinkBapAcc) settings.gateOnZlinkBapAcc = it }
+        pendingAccOffDisconnectDelaySeconds?.let { if (it != settings.accOffDisconnectDelaySeconds) settings.accOffDisconnectDelaySeconds = it }
         pendingPauseWifiScanSelfAdb?.let { if (it != settings.pauseWifiScanSelfAdb) settings.pauseWifiScanSelfAdb = it }
         pendingStartupLaunchApp?.let { if (it != settings.startupLaunchApp) settings.startupLaunchApp = it }
         pendingDisableBtDuringProjection?.let { if (it != settings.disableBtDuringProjection) settings.disableBtDuringProjection = it }
@@ -873,6 +875,7 @@ class SettingsFragment : Fragment() {
 
     private fun customPendingChanges(): Boolean =
         (pendingGateOnZlinkBapAcc != null && pendingGateOnZlinkBapAcc != settings.gateOnZlinkBapAcc) ||
+        (pendingAccOffDisconnectDelaySeconds != null && pendingAccOffDisconnectDelaySeconds != settings.accOffDisconnectDelaySeconds) ||
         (pendingPauseWifiScanSelfAdb != null && pendingPauseWifiScanSelfAdb != settings.pauseWifiScanSelfAdb) ||
         (pendingStartupLaunchApp != null && pendingStartupLaunchApp != settings.startupLaunchApp) ||
         (pendingDisableBtDuringProjection != null && pendingDisableBtDuringProjection != settings.disableBtDuringProjection) ||
@@ -2260,18 +2263,6 @@ class SettingsFragment : Fragment() {
         // --- Automation ---
         items.add(SettingItem.CategoryHeader("automation", R.string.category_automation))
 
-        val isServiceModeEnabled = com.andrerinas.openheadunit.service.OpenHuNotificationService.isEnabled(requireContext())
-        items.add(SettingItem.SettingEntry(
-            stableId = "openHuServiceMode",
-            nameResId = R.string.openhu_service_mode_title,
-            value = getString(if (isServiceModeEnabled) R.string.openhu_service_mode_active else R.string.openhu_service_mode_inactive),
-            searchKeywords = "background service mode guaranteed boot notification listener",
-            onClick = {
-                com.andrerinas.openheadunit.service.OpenHuNotificationService.openNotificationSettings(requireContext())
-                ToastUtils.showToast(requireContext(), R.string.openhu_service_mode_toast, Toast.LENGTH_LONG, force = true)
-            }
-        ))
-
         val currentStartupApp = pendingStartupLaunchApp ?: settings.startupLaunchApp
         val startupTarget = if (currentStartupApp.isNotEmpty()) {
             FavoriteAppsPolicy.decode(currentStartupApp).firstOrNull()?.takeIf { it != FavoriteTarget.Empty }
@@ -2461,11 +2452,12 @@ class SettingsFragment : Fragment() {
         ))
 
         if (com.andrerinas.openheadunit.app.ZlinkBapAccPolicy.isBapInstalled(requireContext()) || settings.gateOnZlinkBapAcc) {
+            val gateEnabled = pendingGateOnZlinkBapAcc ?: settings.gateOnZlinkBapAcc
             items.add(SettingItem.ToggleSettingEntry(
                 stableId = "gateOnZlinkBapAcc",
                 nameResId = R.string.zxw_acc_gate_title,
                 descriptionResId = R.string.zxw_acc_gate_description,
-                isChecked = pendingGateOnZlinkBapAcc ?: settings.gateOnZlinkBapAcc,
+                isChecked = gateEnabled,
                 searchKeywords = "acc ignition zlinktobap zxw gate",
                 onCheckedChanged = { isChecked ->
                     pendingGateOnZlinkBapAcc = isChecked
@@ -2473,6 +2465,32 @@ class SettingsFragment : Fragment() {
                     updateSettingsList()
                 }
             ))
+            if (gateEnabled) {
+                val currentDelay = pendingAccOffDisconnectDelaySeconds ?: settings.accOffDisconnectDelaySeconds
+                items.add(SettingItem.SettingEntry(
+                    stableId = "accOffDisconnectDelaySeconds",
+                    nameResId = R.string.zxw_acc_off_delay_title,
+                    descriptionResId = R.string.zxw_acc_off_delay_desc,
+                    value = "${currentDelay}s",
+                    searchKeywords = "acc off delay grace disconnect zlinktobap",
+                    onClick = {
+                        showNumericInputDialog(
+                            title = getString(R.string.zxw_acc_off_delay_title),
+                            message = getString(R.string.zxw_acc_off_delay_desc),
+                            initialValue = currentDelay,
+                            onConfirm = { newDelay ->
+                                if (newDelay in 1..60) {
+                                    pendingAccOffDisconnectDelaySeconds = newDelay
+                                    checkChanges()
+                                    updateSettingsList()
+                                } else {
+                                    ToastUtils.showToast(requireContext(), R.string.zxw_acc_off_delay_range, Toast.LENGTH_SHORT, force = true)
+                                }
+                            }
+                        )
+                    }
+                ))
+            }
         }
 
         // --- Input Settings ---

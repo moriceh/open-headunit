@@ -232,6 +232,7 @@ class AapService : Service() {
     private var mediaSessionIsPlaying = false
     private var mediaMetadataDecodeJob: Job? = null
     private var autoResumePlaybackJob: Job? = null
+    private var accOffDisconnectJob: Job? = null
     /** Decoded on a background thread in [scheduleApplyAaMediaMetadata]; reused for notification updates on position ticks. */
     private var cachedAaAlbumArtBitmap: Bitmap? = null
     private var settingsPrefs: SharedPreferences? = null
@@ -1102,13 +1103,28 @@ class AapService : Service() {
         val accOn = ZlinkBapAccPolicy.accOn
         AppLog.i("AccGate: ignition ${if (accOn) "ON" else "OFF"} (reason: ${ZlinkBapAccPolicy.lastChangeReason}), session up=${commManager.isConnected}")
         if (!accOn) {
-            commManager.pauseForSleep()
-            AccPowerState.noteOff("ZlinkBapAcc")
-            wifiLauncherManager.stop()
-            if (commManager.isConnected) {
-                commManager.disconnect(sendByeBye = true, isUserExit = false)
+            accOffDisconnectJob?.cancel()
+            val delaySec = settings.accOffDisconnectDelaySeconds.coerceIn(1, 60)
+            AppLog.i("AccGate: scheduling ACC OFF disconnect in ${delaySec}s")
+            accOffDisconnectJob = serviceScope.launch {
+                delay(delaySec * 1000L)
+                if (ZlinkBapAccPolicy.accOn) return@launch
+                AppLog.i("AccGate: ACC OFF grace delay (${delaySec}s) elapsed, tearing down session")
+                commManager.pauseForSleep()
+                AccPowerState.noteOff("ZlinkBapAcc")
+                wifiLauncherManager.stop()
+                if (commManager.isConnected) {
+                    commManager.disconnect(sendByeBye = true, isUserExit = false)
+                }
             }
         } else {
+            val wasPending = accOffDisconnectJob?.isActive == true
+            accOffDisconnectJob?.cancel()
+            accOffDisconnectJob = null
+            if (wasPending && commManager.isConnected && !AccPowerState.isOff) {
+                AppLog.i("AccGate: ignition returned within ACC OFF grace delay — keeping active session")
+                return
+            }
             AccPowerState.noteWake()
             replaySleepHold("ZlinkBapAcc_ON")
             WifiAutoStartReceiver.checkAndStart(this)

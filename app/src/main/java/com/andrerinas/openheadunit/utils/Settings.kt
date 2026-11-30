@@ -122,6 +122,10 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("gate_on_zlinktobap_acc", false)
         set(value) { prefs.edit().putBoolean("gate_on_zlinktobap_acc", value).apply() }
 
+    var accOffDisconnectDelaySeconds: Int
+        get() = prefs.getInt("acc_off_disconnect_delay_seconds", 5).coerceIn(1, 60)
+        set(value) { prefs.edit().putInt("acc_off_disconnect_delay_seconds", value.coerceIn(1, 60)).apply() }
+
     var pauseWifiScanSelfAdb: Boolean
         get() = prefs.getBoolean("pause_wifi_scan_self_adb", false)
         set(value) { prefs.edit().putBoolean("pause_wifi_scan_self_adb", value).apply() }

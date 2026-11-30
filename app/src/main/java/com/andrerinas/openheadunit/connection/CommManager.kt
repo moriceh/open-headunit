@@ -1712,8 +1712,13 @@ class CommManager(
 
     @Volatile
     private var wifiScanPausedBySelfAdb = false
+    private var wifiScanRenewalJob: Job? = null
 
     private fun pauseWifiScanViaSelfAdb(pause: Boolean) {
+        if (!pause) {
+            wifiScanRenewalJob?.cancel()
+            wifiScanRenewalJob = null
+        }
         _scope.launch(Dispatchers.IO) {
             try {
                 val stateArg = if (pause) "disable" else "enable"
@@ -1733,13 +1738,35 @@ class CommManager(
                 if (pause) {
                     if (code == 0) {
                         wifiScanPausedBySelfAdb = true
-                        AppLog.i("CommManager: Wi-Fi scanning & autojoin paused via Self-ADB ($fullCmd). Output: $out")
+                        if (autojoinCmd != null && !out.contains("WIFI_SCAN_HELPER_OK")) {
+                            AppLog.w("CommManager: Self-ADB WifiScanShellHelper did not confirm success ($fullCmd). Output: $out")
+                        } else {
+                            AppLog.i("CommManager: Wi-Fi scanning & autojoin paused via Self-ADB ($fullCmd). Output: $out")
+                        }
+                        if (android.os.Build.VERSION.SDK_INT in 26..29 && autojoinCmd != null) {
+                            wifiScanRenewalJob?.cancel()
+                            wifiScanRenewalJob = _scope.launch(Dispatchers.IO) {
+                                while (isActive) {
+                                    delay(5 * 60_000L)
+                                    val (_, renewOut) = com.andrerinas.openheadunit.utils.adb.AdbManager.exec(context, autojoinCmd)
+                                    if (!renewOut.contains("WIFI_SCAN_HELPER_OK")) {
+                                        AppLog.w("CommManager: Self-ADB Wi-Fi scan renewal did not confirm success: $renewOut")
+                                    } else {
+                                        AppLog.d("CommManager: Self-ADB Wi-Fi scan pause renewed: $renewOut")
+                                    }
+                                }
+                            }
+                        }
                     } else {
                         AppLog.w("CommManager: Self-ADB Wi-Fi scan pause failed ($out)")
                     }
                 } else {
                     wifiScanPausedBySelfAdb = false
-                    AppLog.i("CommManager: Wi-Fi scanning & autojoin restored via Self-ADB ($fullCmd). Output: $out")
+                    if (autojoinCmd != null && !out.contains("WIFI_SCAN_HELPER_OK")) {
+                        AppLog.w("CommManager: Self-ADB WifiScanShellHelper restore did not confirm success ($fullCmd). Output: $out")
+                    } else {
+                        AppLog.i("CommManager: Wi-Fi scanning & autojoin restored via Self-ADB ($fullCmd). Output: $out")
+                    }
                 }
             } catch (e: Exception) {
                 AppLog.w("CommManager: Self-ADB Wi-Fi scan control failed: ${e.message}")
