@@ -1960,4 +1960,5 @@
     <string name="hide_exit_button_label">एग्ज़िट बटन छिपाएं</string>
     <string name="hide_exit_button_summary">Android Auto से स्टेटस बार में कार पर लौटने का तीर छिपाने को कहें।</string>
     <string name="hide_exit_button_help">Android Auto से रेल के शीर्ष पर कार पर लौटने का तीर बटन न दिखाने का अनुरोध करता है (GAL 5.0+)। अगले कनेक्शन पर लागू होता है।</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

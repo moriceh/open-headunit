@@ -203,6 +203,7 @@ object SettingsBackupManager {
         "auto-connect-single-usb" to ValueType.BOOLEAN,
         "enable-audio-sink" to ValueType.BOOLEAN,
         "static-audio-focus" to ValueType.BOOLEAN,
+        Settings.KEY_STATIC_FOCUS_DUCKING_PERCENT to ValueType.INT,
         // Enum-backed, but INT is safe: Settings.playbackFocusMode reads it through
         // PlaybackFocusPolicy.Mode.fromInt, which falls back to AUTO for anything out of range.
         "playback-focus-mode" to ValueType.INT,

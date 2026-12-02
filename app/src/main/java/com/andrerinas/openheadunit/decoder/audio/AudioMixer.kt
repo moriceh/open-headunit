@@ -32,7 +32,8 @@ class AudioMixer(
     private val duckMediaForSpeech: Boolean = false,
     private val canRender: () -> Boolean = { true },
     private val onRecoveryActivity: () -> Unit = {},
-    private val matchingMode: AudioTimeCorrectionMode = AudioTimeCorrectionMode.OHU
+    private val matchingMode: AudioTimeCorrectionMode = AudioTimeCorrectionMode.OHU,
+    duckMediaGain: Float = 0.4f
 ) {
     companion object {
         const val OUTPUT_SAMPLE_RATE = 48000
@@ -108,7 +109,11 @@ class AudioMixer(
     private val outputBuffer = ShortArray(SHORTS_PER_CYCLE)
     private val renderDeadline = PcmRenderDeadline()
     private val limiter = MixerSoftClipper()
-    private val ducking = MixerDuckingEnvelope(OUTPUT_SAMPLE_RATE)
+    private val ducking = MixerDuckingEnvelope(OUTPUT_SAMPLE_RATE, duckMediaGain.coerceIn(0f, 1f))
+
+    fun setDuckMediaGain(gain: Float) {
+        ducking.duckGain = gain.coerceIn(0f, 1f)
+    }
 
     fun start() {
         if (!running.compareAndSet(false, true)) return

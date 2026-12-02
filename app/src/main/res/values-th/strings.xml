@@ -1963,4 +1963,5 @@
     <string name="hide_exit_button_label">ซ่อนปุ่มออก</string>
     <string name="hide_exit_button_summary">ขอให้ Android Auto ซ่อนลูกศรกลับไปยังรถในแถบสถานะ</string>
     <string name="hide_exit_button_help">ขอให้ Android Auto ไม่แสดงปุ่มลูกศรกลับไปยังรถที่ด้านบนของแถบ (GAL 5.0+) มีผลในการเชื่อมต่อครั้งถัดไป</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

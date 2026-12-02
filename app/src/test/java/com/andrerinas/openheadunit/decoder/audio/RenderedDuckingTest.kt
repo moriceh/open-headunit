@@ -63,4 +63,18 @@ class RenderedDuckingTest {
         mixer.finishChannel(speech)
         assertEquals(30000, mixer.renderCycle(0, 480).last().toInt())
     }
+
+    @Test fun `duckMediaGain 1f disables ducking and live update applies on next cycle`() {
+        val mixer = AudioMixer(duckMediaForSpeech = true, duckMediaGain = 1.0f)
+        media(mixer)
+        val speech = mixer.registerChannel(5, 16000, 1, 4)
+        speech.buffer.write(ShortArray(9600) { 1000 }, 9600, 0)
+        mixer.finishChannel(speech)
+        // Media (10000) is unducked + speech (1000) = 11000
+        assertEquals(11000, mixer.renderCycle(0, 480).last().toInt())
+
+        mixer.setDuckMediaGain(0.5f)
+        // Media ducks to 5000 + speech (1000) = 6000 after the 10ms ramp
+        assertEquals(6000, mixer.renderCycle(10, 480).last().toInt())
+    }
 }

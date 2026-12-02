@@ -45,4 +45,38 @@ class MixerDuckingEnvelopeTest {
         repeat(479) { envelope.nextGain() }
         assertEquals(.4f, envelope.nextGain(), 0f)
     }
+
+    @Test fun `duckGain of 1f disables ducking and keeps settled unity`() {
+        val envelope = MixerDuckingEnvelope(duckGain = 1.0f)
+        envelope.setSpeechActive(true)
+        assertTrue(envelope.isSettledUnity)
+        repeat(4800) { assertEquals(1f, envelope.nextGain(), 0f) }
+        assertTrue(envelope.isSettledUnity)
+    }
+
+    @Test fun `custom duckGain of 0_7f ducks to 0_7f and restores to 1f`() {
+        val envelope = MixerDuckingEnvelope(duckGain = 0.7f)
+        envelope.setSpeechActive(true)
+        var last = 1f
+        repeat(480) { last = envelope.nextGain() }
+        assertEquals(0.7f, last, 0.001f)
+        envelope.setSpeechActive(false)
+        repeat(5760) { last = envelope.nextGain() }
+        assertEquals(1f, last, 0f)
+        assertTrue(envelope.isSettledUnity)
+    }
+
+    @Test fun `live duckGain update while speech is active ramps to settled unity`() {
+        val envelope = MixerDuckingEnvelope(duckGain = 0.4f)
+        envelope.setSpeechActive(true)
+        repeat(480) { envelope.nextGain() }
+        assertFalse(envelope.isSettledUnity)
+
+        envelope.duckGain = 1.0f
+        envelope.setSpeechActive(true)
+        var last = 0f
+        repeat(480) { last = envelope.nextGain() }
+        assertEquals(1f, last, 0f)
+        assertTrue(envelope.isSettledUnity)
+    }
 }

@@ -1921,4 +1921,5 @@ Open Headunit предоставляется «как есть» без каки
     <string name="hide_exit_button_label">Скрыть кнопку выхода</string>
     <string name="hide_exit_button_summary">Попросить Android Auto скрыть стрелку возврата к системе авто.</string>
     <string name="hide_exit_button_help">Просит Android Auto не показывать кнопку со стрелкой возврата в систему автомобиля вверху панели (GAL 5.0+). Применится при следующем подключении.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

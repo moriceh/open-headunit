@@ -87,6 +87,7 @@ sealed class SettingItem {
         val stepSize: Float,
         /** The text the (?) opens. */
         @StringRes val helpResId: Int? = null,
+        val valueFormatter: ((Float) -> String)? = null,
         val onValueChanged: (Float) -> Unit
     ) : SettingItem()
 
@@ -467,7 +468,7 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
                             setting.value.endsWith("s") -> "s"
                             else -> ""
                         }
-                        settingValue.text = "$intVal$suffix"
+                        settingValue.text = setting.valueFormatter?.invoke(newValue) ?: "$intVal$suffix"
                         setting.onValueChanged(newValue)
                     }
                 }

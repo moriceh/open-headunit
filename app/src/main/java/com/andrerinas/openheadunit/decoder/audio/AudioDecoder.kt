@@ -145,7 +145,8 @@ class AudioDecoder {
         preferAAudio: Boolean = false,
         isAdts: Boolean = false,
         session: PlaybackSession = activeSession,
-        matchingMode: AudioTimeCorrectionMode = AudioTimeCorrectionMode.OHU
+        matchingMode: AudioTimeCorrectionMode = AudioTimeCorrectionMode.OHU,
+        duckMediaGain: Float = 0.4f
     ) {
         if (!accepts(session)) return
         // This decoder is reused across connections. Retiring owners must keep their session's
@@ -166,7 +167,7 @@ class AudioDecoder {
             if (staticAudioFocus && mixer == null) {
                 mixer = AudioMixer(stream, attachHwDspEqualizer, preferAAudio = preferAAudio,
                     keepOutputActive = true, duckMediaForSpeech = true, canRender = callbacks.canRender,
-                    matchingMode = matchingMode)
+                    matchingMode = matchingMode, duckMediaGain = duckMediaGain)
                     .also { it.start() }
                 createdSharedMixer = true
                 AppLog.i("AudioDecoder: Created shared AudioMixer on channel $channel")
@@ -216,6 +217,10 @@ class AudioDecoder {
     fun setGain(channel: Int, gain: Float, session: PlaybackSession = activeSession) {
         val track = synchronized(this) { if (accepts(session)) audioTracks[channel] else null }
         track?.setGain(gain)
+    }
+
+    fun setDuckMediaGain(gain: Float, session: PlaybackSession = activeSession) {
+        synchronized(this) { if (accepts(session)) mixer else null }?.setDuckMediaGain(gain)
     }
 
     /** Bind asynchronous teardown to the audio session that was current at capture time. */

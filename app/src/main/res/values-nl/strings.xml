@@ -1914,4 +1914,5 @@
     <string name="hide_exit_button_label">Afsluitknop verbergen</string>
     <string name="hide_exit_button_summary">Vraag Android Auto om de terug-naar-auto-pijl in de statusbalk te verbergen.</string>
     <string name="hide_exit_button_help">Vraagt Android Auto om de terug-naar-auto-pijlknop bovenaan de balk niet te tonen (GAL 5.0+). Wordt bij de volgende verbinding toegepast.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

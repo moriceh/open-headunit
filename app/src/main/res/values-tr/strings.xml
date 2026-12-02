@@ -1909,4 +1909,5 @@
     <string name="hide_exit_button_label">Çıkış düğmesini gizle</string>
     <string name="hide_exit_button_summary">Android Auto\'dan durum çubuğundaki araca dönüş okunu gizlemesini iste.</string>
     <string name="hide_exit_button_help">Android Auto\'dan çubuğun üstündeki araca dönüş ok düğmesini göstermemesini ister (GAL 5.0+). Sonraki bağlantıda geçerli olur.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

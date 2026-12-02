@@ -1915,4 +1915,5 @@
     <string name="hide_exit_button_label">إخفاء زر الخروج</string>
     <string name="hide_exit_button_summary">اطلب من Android Auto إخفاء سهم العودة إلى السيارة في شريط الحالة.</string>
     <string name="hide_exit_button_help">يطلب من Android Auto عدم إظهار زر سهم العودة إلى السيارة في أعلى الشريط (GAL 5.0+). يطبّق عند الاتصال التالي.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

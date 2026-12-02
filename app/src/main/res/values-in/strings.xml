@@ -1961,4 +1961,5 @@
     <string name="hide_exit_button_label">Sembunyikan tombol keluar</string>
     <string name="hide_exit_button_summary">Minta Android Auto menyembunyikan panah kembali ke mobil di bilah status.</string>
     <string name="hide_exit_button_help">Meminta Android Auto untuk tidak menampilkan tombol panah kembali ke mobil di bagian atas bilah (GAL 5.0+). Berlaku pada koneksi berikutnya.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

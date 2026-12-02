@@ -281,7 +281,10 @@ class AapService : Service() {
                 }
             }
 
-            if (key == Settings.KEY_MEDIA_VOLUME_OFFSET || key == Settings.KEY_ASSISTANT_VOLUME_OFFSET || key == Settings.KEY_NAVIGATION_VOLUME_OFFSET) {
+            if (key == Settings.KEY_MEDIA_VOLUME_OFFSET ||
+                key == Settings.KEY_ASSISTANT_VOLUME_OFFSET ||
+                key == Settings.KEY_NAVIGATION_VOLUME_OFFSET ||
+                key == Settings.KEY_STATIC_FOCUS_DUCKING_PERCENT) {
                 serviceScope.launch(Dispatchers.Main) {
                     commManager.updateAudioGains()
                 }

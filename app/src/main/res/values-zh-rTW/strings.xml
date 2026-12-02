@@ -1912,4 +1912,5 @@
     <string name="hide_exit_button_label">隱藏退出按鈕</string>
     <string name="hide_exit_button_summary">要求 Android Auto 隱藏狀態列中的返回車機箭頭。</string>
     <string name="hide_exit_button_help">要求 Android Auto 不要在側邊欄頂部顯示返回車機箭頭按鈕（GAL 5.0+）。將於下次連線時套用。</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

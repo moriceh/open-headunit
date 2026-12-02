@@ -1914,4 +1914,5 @@
     <string name="hide_exit_button_label">Skrýt tlačítko ukončení</string>
     <string name="hide_exit_button_summary">Požádat Android Auto o skrytí šipky návratu do auta ve stavovém řádku.</string>
     <string name="hide_exit_button_help">Požádá Android Auto, aby nezobrazovalo tlačítko se šipkou návratu do auta v horní části lišty (GAL 5.0+). Platí od příštího připojení.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

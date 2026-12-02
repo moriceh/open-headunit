@@ -1916,4 +1916,5 @@
     <string name="hide_exit_button_label">終了ボタンを非表示</string>
     <string name="hide_exit_button_summary">ステータスバーの車へ戻る矢印を非表示にするようAndroid Autoに要求します。</string>
     <string name="hide_exit_button_help">レール上部の車へ戻る矢印ボタンを表示しないようAndroid Autoに要求します（GAL 5.0+）。次回の接続から適用されます。</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

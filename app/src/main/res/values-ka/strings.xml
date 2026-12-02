@@ -1895,4 +1895,5 @@
     <string name="hide_exit_button_label">გასვლის ღილაკის დამალვა</string>
     <string name="hide_exit_button_summary">სთხოვეთ Android Auto-ს დამალოს მანქანაში დაბრუნების ისარი.</string>
     <string name="hide_exit_button_help">სთხოვს Android Auto-ს არ აჩვენოს მანქანაში დაბრუნების ისრის ღილაკი პანელის ზედა ნაწილში (GAL 5.0+). ამოქმედდება შემდეგი დაკავშირებისას.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

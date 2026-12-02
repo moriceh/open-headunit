@@ -506,7 +506,7 @@ internal class AapAudio(
         audioDecoder.start(channel, stream, config.sampleRate, config.numberOfBits, config.numberOfChannels,
             codec.isAac, gain, effectiveMultiplier, audioQueueCapacity, staticAudioFocus, attachHwDspEqualizer,
             preferAAudio = settings.useAAudioOutput, isAdts = codec == AudioSinkCodec.AAC_LC_ADTS, session = decoderSession,
-            matchingMode = sessionConfig.matchingMode)
+            matchingMode = sessionConfig.matchingMode, duckMediaGain = settings.staticFocusDuckingPercent / 100f)
         audioDecoder.getTrack(channel, decoderSession)?.let { track ->
             builtFormats[channel] = config
             track.setGalBufferLimit(galBufferLimits[channel])
@@ -695,6 +695,7 @@ internal class AapAudio(
         audioDecoder.setGain(Channel.ID_AUD, mediaGain, decoderSession)
         audioDecoder.setGain(Channel.ID_AU1, guidanceGain, decoderSession)
         audioDecoder.setGain(Channel.ID_AU2, systemGain, decoderSession)
+        audioDecoder.setDuckMediaGain(settings.staticFocusDuckingPercent / 100f, decoderSession)
     }
 
     internal fun streamFor(channel: Int): Int = AudioConfigs.stream(

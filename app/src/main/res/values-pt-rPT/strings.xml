@@ -1962,4 +1962,5 @@
     <string name="hide_exit_button_label">Ocultar o botão de saída</string>
     <string name="hide_exit_button_summary">Pedir ao Android Auto para ocultar a seta de regresso ao carro.</string>
     <string name="hide_exit_button_help">Pede ao Android Auto para não mostrar o botão de seta de regresso ao carro no topo da barra (GAL 5.0+). Aplica-se na próxima ligação.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>

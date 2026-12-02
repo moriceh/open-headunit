@@ -38,6 +38,7 @@ class SettingsPendingCopy {
     var bluetoothAnnounceSkip: Boolean? = null
     var enableAudioSink: Boolean? = null
     var staticAudioFocus: Boolean? = null
+    var staticFocusDuckingPercent: Int? = null
     var playbackFocusMode: PlaybackFocusPolicy.Mode? = null
     var useAacAudio: Boolean? = null
     var useAAudioOutput: Boolean? = null
@@ -141,6 +142,7 @@ class SettingsPendingCopy {
         bluetoothAnnounceSkip = BluetoothAnnouncePolicy.isSkip(settings.bluetoothAnnounceMode)
         enableAudioSink = settings.enableAudioSink
         staticAudioFocus = settings.staticAudioFocus
+        staticFocusDuckingPercent = settings.staticFocusDuckingPercent
         playbackFocusMode = settings.playbackFocusMode
         useAacAudio = settings.useAacAudio
         useAAudioOutput = settings.useAAudioOutput
@@ -245,6 +247,7 @@ class SettingsPendingCopy {
         bluetoothAnnounceSkip != BluetoothAnnouncePolicy.isSkip(settings.bluetoothAnnounceMode) ||
         enableAudioSink != settings.enableAudioSink ||
         staticAudioFocus != settings.staticAudioFocus ||
+        staticFocusDuckingPercent != settings.staticFocusDuckingPercent ||
         playbackFocusMode != settings.playbackFocusMode ||
         useAacAudio != settings.useAacAudio ||
         useAAudioOutput != settings.useAAudioOutput ||

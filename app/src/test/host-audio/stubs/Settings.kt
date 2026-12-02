@@ -3,6 +3,7 @@ import com.andrerinas.openheadunit.decoder.audio.PlaybackFocusPolicy
 class Settings {
     var killOnDisconnect=false
     var staticAudioFocus=false
+    var staticFocusDuckingPercent=40
     var separateAudioStreams=false
     var mediaAudioStream=3
     var guidanceAudioStream=0

@@ -230,6 +230,7 @@ class SettingsFragment : Fragment() {
     private var pendingBluetoothAnnounceSkip by pending::bluetoothAnnounceSkip
     private var pendingEnableAudioSink by pending::enableAudioSink
     private var pendingStaticAudioFocus by pending::staticAudioFocus
+    private var pendingStaticFocusDuckingPercent by pending::staticFocusDuckingPercent
     private var pendingPlaybackFocusMode by pending::playbackFocusMode
     private var pendingUseAacAudio by pending::useAacAudio
     private var pendingUseAAudioOutput by pending::useAAudioOutput
@@ -708,6 +709,7 @@ class SettingsFragment : Fragment() {
         }
         pendingEnableAudioSink?.let { if (it != settings.enableAudioSink) settings.enableAudioSink = it }
         pendingStaticAudioFocus?.let { if (it != settings.staticAudioFocus) settings.staticAudioFocus = it }
+        pendingStaticFocusDuckingPercent?.let { if (it != settings.staticFocusDuckingPercent) settings.staticFocusDuckingPercent = it }
         // Re-picking the focus mode is the way back from a wrong verdict: AUTO learns that taking
         // system audio focus stops the phone's own playback and then stops asking for it, and two
         // tracks that happened to end quickly can teach it that wrongly.
@@ -2043,6 +2045,27 @@ class SettingsFragment : Fragment() {
             // audio plays. Static mode takes it for the whole session, so say so rather than
             // maintaining a second set of three.
             if (pendingStaticAudioFocus == true) {
+                val duckPct = pendingStaticFocusDuckingPercent ?: settings.staticFocusDuckingPercent
+                val formatDuck: (Float) -> String = { v ->
+                    val p = v.toInt().coerceIn(0, 100)
+                    if (p >= 100) getString(R.string.static_focus_ducking_off) else "$p%"
+                }
+                items.add(SettingItem.SliderSettingEntry(
+                    stableId = "staticFocusDuckingPercent",
+                    nameResId = R.string.static_focus_ducking_title,
+                    helpResId = R.string.static_focus_ducking_help,
+                    value = formatDuck(duckPct.toFloat()),
+                    sliderValue = duckPct.toFloat(),
+                    valueFrom = 0f,
+                    valueTo = 100f,
+                    stepSize = 5f,
+                    valueFormatter = formatDuck,
+                    onValueChanged = { newVal ->
+                        pendingStaticFocusDuckingPercent = newVal.toInt().coerceIn(0, 100)
+                        checkChanges()
+                    }
+                ))
+
                 items.add(SettingItem.InfoBanner(
                     stableId = "playbackFocusModeStaticHint",
                     textResId = R.string.playback_focus_mode_static_hint

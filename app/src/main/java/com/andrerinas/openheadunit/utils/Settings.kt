@@ -1555,6 +1555,11 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("static-audio-focus", false)
         set(value) { prefs.edit().putBoolean("static-audio-focus", value).apply() }
 
+    /** Media gain percentage (0..100) kept while speech plays in static-focus mixer mode; 100 disables ducking. */
+    var staticFocusDuckingPercent: Int
+        get() = prefs.getInt(KEY_STATIC_FOCUS_DUCKING_PERCENT, 40).coerceIn(0, 100)
+        set(value) { prefs.edit().putInt(KEY_STATIC_FOCUS_DUCKING_PERCENT, value.coerceIn(0, 100)).apply() }
+
     // Whether AA playback takes system audio focus, so another local player (typically the car
     // radio) pauses while it runs. AUTO takes it until the phone is seen cutting its own audio in
     // response, which is what happens when this head unit is its Bluetooth A2DP sink. See
@@ -2288,6 +2293,7 @@ class Settings(private val context: Context) {
         const val KEY_MEDIA_VOLUME_OFFSET = "media-volume-offset"
         const val KEY_ASSISTANT_VOLUME_OFFSET = "assistant-volume-offset"
         const val KEY_NAVIGATION_VOLUME_OFFSET = "navigation-volume-offset"
+        const val KEY_STATIC_FOCUS_DUCKING_PERCENT = "static-focus-ducking-percent"
         const val KEY_ENABLE_CAR_LAUNCHER = "enable-car-launcher"
         const val KEY_WIFI_DIRECT_BANDED_REFUSED_ON = "wifi-direct-banded-refused-on"
 

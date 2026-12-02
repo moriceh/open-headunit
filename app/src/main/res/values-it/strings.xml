@@ -1916,4 +1916,5 @@
     <string name="hide_exit_button_label">Nascondi il pulsante di uscita</string>
     <string name="hide_exit_button_summary">Chiedi ad Android Auto di nascondere la freccia di ritorno all\'auto.</string>
     <string name="hide_exit_button_help">Chiede ad Android Auto di non mostrare il pulsante con la freccia di ritorno all\'auto in cima alla barra (GAL 5.0+). Si applica alla prossima connessione.</string>
+    <string name="static_focus_ducking_help">Controls how much Open Headunit lowers media volume when navigation or assistant speech plays in Static Audio Focus mode. Set to 100% (Off) if your phone already ducks media on its own.</string>
 </resources>
