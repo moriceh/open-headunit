@@ -2495,6 +2495,7 @@ class SettingsFragment : Fragment() {
                     searchKeywords = "acc off delay grace disconnect zlinktobap",
                     onClick = {
                         showNumericInputDialog(
+                            context = requireContext(),
                             title = getString(R.string.zxw_acc_off_delay_title),
                             message = getString(R.string.zxw_acc_off_delay_desc),
                             initialValue = currentDelay,
