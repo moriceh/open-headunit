@@ -145,7 +145,7 @@ internal class AapControlMedia(
         val validCodec = advertisedCodec == request.type && when {
             Channel.isAudio(channel) -> AudioSinkCodecPolicy.codecFor(request.type) != null
             channel == Channel.ID_MIC -> request.type == Media.MediaCodecType.MEDIA_CODEC_AUDIO_PCM_VALUE
-            channel == Channel.ID_VID || channel == Channel.ID_VID_CLUSTER -> true
+            channel == Channel.ID_VID -> true
             else -> false
         }
         // Config offers READY/WAIT, not a failure status. Do not promise to decode a codec
@@ -194,14 +194,6 @@ internal class AapControlMedia(
         val msg = AapMessage(channel, Media.MsgType.MEDIA_MESSAGE_CONFIG_VALUE, configResponse)
         if (channel == Channel.ID_VID) {
             if (aapTransport.sendVideoSetupResponse(msg)) aapTransport.gainVideoFocus()
-        } else if (channel == Channel.ID_VID_CLUSTER) {
-            aapTransport.send(msg)
-            AppLog.i("AapControl: Granting Cluster Video Focus on channel $channel (PROJECTED, unsolicited=false)")
-            val focusNotification = Media.VideoFocusNotification.newBuilder().apply {
-                mode = Media.VideoFocusMode.VIDEO_FOCUS_PROJECTED
-                unsolicited = false
-            }.build()
-            aapTransport.send(AapMessage(channel, Media.MsgType.MEDIA_MESSAGE_VIDEO_FOCUS_NOTIFICATION_VALUE, focusNotification))
         } else {
             aapTransport.send(msg)
         }
@@ -219,7 +211,7 @@ internal class AapControlMedia(
     }
 
     private fun maxUnackedFor(channel: Int): Int {
-        if (channel == Channel.ID_VID || channel == Channel.ID_VID_CLUSTER) {
+        if (channel == Channel.ID_VID) {
             // ServiceDiscovery's announcement, not the stored preference, chooses the decoder.
             val codec = aapTransport.aapVideo.announcedCodec
                 ?: if (aapTransport.settings.videoCodec == VideoDecoder.CodecType.H265.settingsValue) {
@@ -266,9 +258,6 @@ internal class AapControlMedia(
                 return 0
             }
             AppLog.i("Video Sink Stopped -> Normal background/transition behavior")
-        } else if (channel == Channel.ID_VID_CLUSTER) {
-            AppLog.i("Cluster Video Sink Stopped -> Resetting MS9120 decoder for next session")
-            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.resetDecoder()
         }
         return 0
     }
@@ -623,10 +612,10 @@ internal class AapControlGateway(
         }
         when (message.channel) {
             Channel.ID_CTR -> return serviceControl.execute(message)
-            Channel.ID_INP, Channel.ID_INP_CLUSTER -> return touchControl.execute(message)
+            Channel.ID_INP -> return touchControl.execute(message)
             Channel.ID_SEN -> return sensorControl.execute(message)
             Channel.ID_BTH -> return aapTransport.bluetoothControl.execute(message)
-            Channel.ID_VID, Channel.ID_VID_CLUSTER, Channel.ID_AUD, Channel.ID_AU1, Channel.ID_AU2, Channel.ID_MIC -> return mediaControl.execute(message)
+            Channel.ID_VID, Channel.ID_AUD, Channel.ID_AU1, Channel.ID_AU2, Channel.ID_MIC -> return mediaControl.execute(message)
         }
         return 0
     }

@@ -611,17 +611,6 @@ class AapService : Service() {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData, session: AaPresentationSession) {
         if (!acceptPresentationSession(session)) return
         lastAaMediaMetadata = meta
-        if (settings.enableMs9120Usb) {
-            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.onMediaMetadataReceived(
-                meta.song, meta.artist
-            )
-        }
-        if (settings.enableMs9120Usb && settings.ms9120ShowMediaToast) {
-            val art = if (meta.hasAlbumArt()) meta.albumArt.toByteArray() else null
-            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.showMediaToast(
-                meta.song, meta.artist, art
-            )
-        }
         if (!shouldSyncAaMediaMetadata()) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null

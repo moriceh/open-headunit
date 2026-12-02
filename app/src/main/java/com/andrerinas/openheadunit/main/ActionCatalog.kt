@@ -45,7 +45,6 @@ object ActionCatalog {
         aa(R.string.key_app_switch, KeyEvent.KEYCODE_APP_SWITCH),
         aa(R.string.key_button_a, KeyEvent.KEYCODE_BUTTON_A),
         aa(R.string.key_button_b, KeyEvent.KEYCODE_BUTTON_B),
-        aa(R.string.key_show_media_toast, KeyCode.KEYCODE_SHOW_MEDIA_TOAST),
     )
 
     private fun aa(@StringRes nameResId: Int, keyCode: Int) = Entry(nameResId, InputAction.AaKey(keyCode))

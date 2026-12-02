@@ -171,9 +171,6 @@ class MainActivity : BaseActivity() {
 
         setTheme(R.style.AppTheme)
         val mainSettings = Settings(this)
-        if (!App.provide(this).commManager.isConnected && mainSettings.enableMs9120Usb) {
-            com.andrerinas.openheadunit.aap.ms9120.Ms9120Manager.attach(this, mainSettings)
-        }
         val isNightActive = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val isExtremeDark = mainSettings.appTheme == Settings.AppTheme.EXTREME_DARK ||
             (mainSettings.useExtremeDarkMode && isNightActive)
