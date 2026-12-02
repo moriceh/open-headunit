@@ -118,6 +118,7 @@ object SettingsBackupManager {
         "external-bt-zj-socket-transport" to ValueType.BOOLEAN,
         "device-specific-head-unit-model" to ValueType.STRING,
         "device-specific-pause-projection-on-reverse" to ValueType.BOOLEAN,
+        "device-specific-lynk-co-wifi-ipcp" to ValueType.BOOLEAN,
         "wifi-scan-enabled" to ValueType.BOOLEAN,
         "wifi-scan-fyt-auto-start" to ValueType.BOOLEAN,
         "allow-devices" to ValueType.STRING_SET,
@@ -278,6 +279,7 @@ object SettingsBackupManager {
         "kill-on-disconnect" to ValueType.BOOLEAN,
         "show-over-lock-screen" to ValueType.BOOLEAN,
         "night-overlay-while-locked" to ValueType.BOOLEAN,
+        "locked-gestures" to ValueType.BOOLEAN,
         "auto-enable-hotspot" to ValueType.BOOLEAN,
         "use-system-hotspot" to ValueType.BOOLEAN,
         "headunit-server-network" to ValueType.INT,
@@ -383,6 +385,7 @@ object SettingsBackupManager {
         "use-aaudio-output",
         "device-specific-head-unit-model",
         "device-specific-pause-projection-on-reverse",
+        "device-specific-lynk-co-wifi-ipcp",
         "wifi-scan-enabled",
         "wifi-scan-fyt-auto-start"
     )
